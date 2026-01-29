@@ -78,6 +78,34 @@ func (s *APIV1Service) CreateMemo(ctx context.Context, request *v1pb.CreateMemoR
 		return nil, err
 	}
 
+	// Handle display_time if provided - update CreatedTs or UpdatedTs accordingly
+	if request.Memo.DisplayTime != nil {
+		displayTs := request.Memo.DisplayTime.AsTime().Unix()
+		memoRelatedSetting, err := s.Store.GetInstanceMemoRelatedSetting(ctx)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to get instance memo related setting")
+		}
+		update := &store.UpdateMemo{
+			ID: memo.ID,
+		}
+		if memoRelatedSetting.DisplayWithUpdateTime {
+			update.UpdatedTs = &displayTs
+		} else {
+			update.CreatedTs = &displayTs
+		}
+		if err := s.Store.UpdateMemo(ctx, update); err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to update memo display time: %v", err)
+		}
+		// Refresh memo to get updated timestamps
+		memo, err = s.Store.GetMemo(ctx, &store.FindMemo{ID: &memo.ID})
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to get updated memo: %v", err)
+		}
+		if memo == nil {
+			return nil, status.Errorf(codes.Internal, "memo not found after update")
+		}
+	}
+
 	attachments := []*store.Attachment{}
 
 	if len(request.Memo.Attachments) > 0 {

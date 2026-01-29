@@ -1,4 +1,5 @@
 import copy from "copy-to-clipboard";
+import dayjs from "dayjs";
 import { isEqual } from "lodash-es";
 import { LoaderIcon, Minimize2Icon } from "lucide-react";
 import { observer } from "mobx-react-lite";
@@ -13,7 +14,7 @@ import { isValidUrl } from "@/helpers/utils";
 import useAsyncEffect from "@/hooks/useAsyncEffect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { cn } from "@/lib/utils";
-import { attachmentStore, instanceStore, memoStore, userStore } from "@/store";
+import { attachmentStore, instanceStore, memoFilterStore, memoStore, userStore } from "@/store";
 import { extractMemoIdFromName } from "@/store/common";
 import { Attachment } from "@/types/proto/api/v1/attachment_service";
 import { Location, Memo, MemoRelation, MemoRelation_Type, Visibility } from "@/types/proto/api/v1/memo_service";
@@ -60,6 +61,11 @@ const MemoEditor = observer((props: MemoEditorProps) => {
   });
   const [createTime, setCreateTime] = useState<Date | undefined>();
   const [updateTime, setUpdateTime] = useState<Date | undefined>();
+  const selectedDateForMemo = memoFilterStore.selectedDateForMemo;
+  const initialDisplayTime = selectedDateForMemo 
+    ? dayjs(selectedDateForMemo).toDate() 
+    : new Date();
+  const [displayTime, setDisplayTime] = useState<Date | undefined>(initialDisplayTime);
   const [hasContent, setHasContent] = useState<boolean>(false);
   const editorRef = useRef<EditorRefActions>(null);
   const userGeneralSetting = userStore.state.userGeneralSetting;
@@ -82,6 +88,14 @@ const MemoEditor = observer((props: MemoEditorProps) => {
       handleEditorFocus();
     }
   }, [autoFocus]);
+
+  // Update displayTime when selectedDateForMemo changes from calendar
+  useEffect(() => {
+    if (selectedDateForMemo && !memoName) {
+      const newDate = dayjs(selectedDateForMemo).toDate();
+      setDisplayTime(newDate);
+    }
+  }, [selectedDateForMemo, memoName]);
 
   useAsyncEffect(async () => {
     let visibility = convertVisibilityFromString(userGeneralSetting?.memoVisibility || "PRIVATE");
@@ -349,15 +363,17 @@ const MemoEditor = observer((props: MemoEditorProps) => {
         }
       } else {
         // Create memo or memo comment.
+        const memoData = {
+          content,
+          visibility: state.memoVisibility,
+          attachments: allAttachments,
+          relations: state.relationList,
+          location: state.location,
+          ...(displayTime && !parentMemoName ? { displayTime } : {}),
+        };
         const request = !parentMemoName
           ? memoStore.createMemo({
-              memo: Memo.fromPartial({
-                content,
-                visibility: state.memoVisibility,
-                attachments: allAttachments,
-                relations: state.relationList,
-                location: state.location,
-              }),
+              memo: Memo.fromPartial(memoData),
               memoId: "",
             })
           : memoServiceClient
@@ -380,6 +396,12 @@ const MemoEditor = observer((props: MemoEditorProps) => {
       editorRef.current?.setContent("");
       // Clean up local files after successful save
       clearFiles();
+      // Clear selected date from calendar after saving
+      if (!memoName) {
+        memoFilterStore.setSelectedDateForMemo(undefined);
+        // Reset displayTime to current date for next memo
+        setDisplayTime(new Date());
+      }
     } catch (error: any) {
       console.error(error);
       toast.error(error.details);
@@ -466,6 +488,21 @@ const MemoEditor = observer((props: MemoEditorProps) => {
             >
               <Minimize2Icon className="w-4 h-4" />
             </Button>
+          )}
+
+          {/* Date Picker for New Memos - At the TOP */}
+          {!memoName && displayTime && (
+            <div className="w-full mb-3 pb-3 border-b border-border">
+              <div className="flex flex-row items-center gap-2">
+                <span className="text-sm font-medium text-foreground">Date:</span>
+                <div className="flex-1">
+                  <DateTimeInput value={displayTime} onChange={setDisplayTime} />
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {dayjs(displayTime).format("MMM DD, YYYY HH:mm")}
+                </span>
+              </div>
+            </div>
           )}
 
           <Editor ref={editorRef} {...editorConfig} />

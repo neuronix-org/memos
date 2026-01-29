@@ -26,10 +26,14 @@ interface Props {
 const StatisticsView = observer((props: Props) => {
   const { statisticsData } = props;
   const { activityStats } = statisticsData;
-  const [selectedDate] = useState(new Date());
+  const selectedDateForMemo = memoFilterStore.selectedDateForMemo;
+  const selectedDate = selectedDateForMemo ? dayjs(selectedDateForMemo).toDate() : new Date();
   const [visibleMonthString, setVisibleMonthString] = useState(dayjs().format("YYYY-MM"));
 
   const handleCalendarClick = useCallback((date: string) => {
+    // Set the selected date for memo creation
+    memoFilterStore.setSelectedDateForMemo(date);
+    // Also filter memos by this date
     memoFilterStore.removeFilter((f) => f.factor === "displayTime");
     memoFilterStore.addFilter({ factor: "displayTime", value: date });
   }, []);
@@ -41,7 +45,7 @@ const StatisticsView = observer((props: Props) => {
       <div className="w-full animate-scale-in">
         <ActivityCalendar
           month={visibleMonthString}
-          selectedDate={selectedDate.toDateString()}
+          selectedDate={selectedDateForMemo || dayjs().format("YYYY-MM-DD")}
           data={activityStats}
           onClick={handleCalendarClick}
         />
