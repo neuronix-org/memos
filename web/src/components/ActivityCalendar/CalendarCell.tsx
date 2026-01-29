@@ -15,14 +15,14 @@ export const CalendarCell = memo((props: CalendarCellProps) => {
   const { day, maxCount, tooltipText, onClick } = props;
 
   const handleClick = () => {
-    if (day.count > 0 && onClick) {
+    if (onClick) {
       onClick(day.date);
     }
   };
 
   const baseClasses =
     "w-full h-7 rounded-md border text-xs flex items-center justify-center text-center transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background select-none";
-  const isInteractive = Boolean(onClick && day.count > 0);
+  const isInteractive = Boolean(onClick);
   const ariaLabel = day.isSelected ? `${tooltipText} (selected)` : tooltipText;
 
   if (!day.isCurrentMonth) {
@@ -39,10 +39,10 @@ export const CalendarCell = memo((props: CalendarCellProps) => {
     baseClasses,
     "border-transparent text-muted-foreground",
     day.isToday && "border-border",
-    day.isSelected && "border-border font-medium",
+    day.isSelected && "border-2 border-primary bg-primary/10 font-medium text-primary",
     day.isWeekend && "text-muted-foreground/80",
     intensityClass,
-    isInteractive ? "cursor-pointer hover:scale-105" : "cursor-default",
+    isInteractive ? "cursor-pointer hover:scale-105 hover:border-primary/50" : "cursor-default",
   );
 
   const button = (

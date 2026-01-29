@@ -87,6 +87,12 @@ class MemoFilterState extends StandardState {
   shortcut?: string = undefined;
 
   /**
+   * Selected date from calendar for memo creation
+   * When user clicks a date on the left calendar, this is set
+   */
+  selectedDateForMemo?: string = undefined;
+
+  /**
    * Initialize from URL on construction
    */
   constructor() {
@@ -94,12 +100,14 @@ class MemoFilterState extends StandardState {
     makeObservable(this, {
       filters: observable,
       shortcut: observable,
+      selectedDateForMemo: observable,
       hasActiveFilters: computed,
       addFilter: action,
       removeFilter: action,
       removeFiltersByFactor: action,
       clearAllFilters: action,
       setShortcut: action,
+      setSelectedDateForMemo: action,
     });
     this.initFromURL();
   }
@@ -169,6 +177,15 @@ class MemoFilterState extends StandardState {
    */
   setShortcut(shortcut?: string): void {
     this.shortcut = shortcut;
+  }
+
+  /**
+   * Set the selected date for memo creation
+   *
+   * @param date - Date string in YYYY-MM-DD format or undefined to clear
+   */
+  setSelectedDateForMemo(date?: string): void {
+    this.selectedDateForMemo = date;
   }
 
   /**
@@ -251,6 +268,18 @@ const memoFilterStore = (() => {
      * Set current shortcut
      */
     setShortcut: (shortcut?: string): void => state.setShortcut(shortcut),
+
+    /**
+     * Set selected date for memo creation
+     */
+    setSelectedDateForMemo: (date?: string): void => state.setSelectedDateForMemo(date),
+
+    /**
+     * Get selected date for memo creation
+     */
+    get selectedDateForMemo(): string | undefined {
+      return state.selectedDateForMemo;
+    },
 
     /**
      * Check if a filter is active
