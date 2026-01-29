@@ -9,7 +9,7 @@ Memos is a lightweight, self-hosted knowledge management and note-taking platfor
 ## Development Commands
 
 ### Backend (Go)
-
+ss
 **Start Development Server:**
 ```bash
 go run ./cmd/memos --mode dev --port 8081
